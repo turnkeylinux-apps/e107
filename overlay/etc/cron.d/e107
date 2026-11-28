@@ -1,1 +1,1 @@
-45 * * * * www-data /usr/bin/php /var/www/e107/cron.php
+* * * * * www-data /usr/bin/php /usr/lib/e107/run-cron.php >/dev/null 2>&1 || /usr/bin/logger -t e107-cron 'e107 scheduled task failed'

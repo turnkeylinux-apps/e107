@@ -9,6 +9,9 @@ turnkey-e107-19.1 (1) turnkey; urgency=medium
   * Show the media selection error when no file is selected for import,
     instead of returning an HTTP 500 response.
 
+  * Run e107's scheduler every minute and supply its current token, including
+    after an administrator changes the token.
+
  -- Liraz Siri <liraz@liraz.org>  Sat, 28 Nov 2026 13:25:00 +0000
 
 turnkey-e107-19.0.3 (1) turnkey; urgency=medium
