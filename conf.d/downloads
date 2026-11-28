@@ -17,5 +17,7 @@ ARCHIVE="e107_${VERSION}_full.tar.gz"
 URL="https://downloads.sourceforge.net/project/e107/e107/e107%20v${VERSION}/${ARCHIVE}"
 SHA256=7e611f75fa23ec5a1b894908810b6fc094dfae9763a630476db6eb9d179572a0
 
-dl "$URL" "/usr/local/src/$ARCHIVE"
+if ! printf '%s  %s\n' "$SHA256" "/usr/local/src/$ARCHIVE" | sha256sum --check --status; then
+    dl "$URL" "/usr/local/src/$ARCHIVE"
+fi
 printf '%s  %s\n' "$SHA256" "/usr/local/src/$ARCHIVE" | sha256sum --check -
