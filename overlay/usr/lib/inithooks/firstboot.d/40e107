@@ -1,4 +1,7 @@
 #!/bin/bash -e
+# reconfigure: yes
+# reconfigure-title: e107
+# reconfigure-description: Change the administrator password and email.
 # set e107 admin password and email
 
 . /etc/default/inithooks
