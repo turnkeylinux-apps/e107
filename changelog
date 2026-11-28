@@ -1,3 +1,16 @@
+turnkey-e107-19.1 (1) turnkey; urgency=medium
+
+  * Update e107 to security release 2.3.13 from its checksum-verified
+    official archive.
+
+  * Offer an explicit site address during interactive setup and through
+    Reconfigure, enabling e107's host validation without guessing a hostname.
+
+  * Show the media selection error when no file is selected for import,
+    instead of returning an HTTP 500 response.
+
+ -- Liraz Siri <liraz@liraz.org>  Sat, 28 Nov 2026 13:25:00 +0000
+
 turnkey-e107-19.0.3 (1) turnkey; urgency=medium
 
   * Highlights:

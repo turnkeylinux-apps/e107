@@ -14,8 +14,23 @@ WEBROOT=/var/www/e107
 
 # unpack and set permissions
 mkdir -p "$WEBROOT"
-tar -zxf "$SRC/e107_2.3.11_full.tar.gz" -C "$WEBROOT"
-rm "$SRC/e107_2.3.11_full.tar.gz"
+tar -zxf "$SRC/e107_2.3.13_full.tar.gz" -C "$WEBROOT"
+rm "$SRC/e107_2.3.13_full.tar.gz"
+# PHP 8 raises a TypeError when no import checkbox is submitted. Preserve
+# e107's existing selection error instead of returning an HTTP 500.
+python3 - "$WEBROOT/e107_admin/image.php" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+source = path.read_text()
+old = "if(!count($_POST['batch_selected']))"
+new = "if(empty($_POST['batch_selected']))"
+if source.count(old) != 1:
+    raise SystemExit('Unexpected e107 media import source')
+path.write_text(source.replace(old, new, 1))
+PY
+php -l "$WEBROOT/e107_admin/image.php"
 chown -R root:root "$WEBROOT"
 chown -R www-data:www-data "$WEBROOT/e107_media"
 chown -R www-data:www-data "$WEBROOT/e107_system"

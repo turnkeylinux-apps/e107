@@ -9,6 +9,8 @@ page=/tmp/tkl-e107-page.$$
 content_title='TurnKey v19 acceptance article'
 content_body='TurnKey e107 content create and read verified'
 admin_create_url='https://localhost/e107_admin/newspost.php?mode=main&action=create'
+site_url=$(runuser -u www-data -- php /usr/lib/inithooks/bin/e107-siteurl.php get)
+site_host=$(php -r '$host = parse_url($argv[1], PHP_URL_HOST); echo $host ?: "localhost";' "$site_url")
 
 report_error() {
     printf 'test_failure line=%s status=%s command=%q\n' \
@@ -28,10 +30,11 @@ apache2ctl -t
 apache2ctl -M 2>/dev/null | grep -F ' rewrite_module ' >/dev/null
 apache2ctl -M 2>/dev/null | grep -F ' ssl_module ' >/dev/null
 
-curl --insecure --fail --silent --show-error https://localhost/ >"$page"
+curl --insecure --fail --silent --show-error -H "Host: $site_host" https://localhost/ >"$page"
 grep -Eqi 'e107|Welcome' "$page"
 
 curl --insecure --location --fail --silent --show-error \
+    -H "Host: $site_host" \
     --cookie "$cookie" --cookie-jar "$cookie" \
     https://localhost/ \
     --data-urlencode 'username=admin' \
@@ -41,6 +44,7 @@ grep -Eqi 'logout|admin area|administrator' "$page"
 test -s "$cookie"
 
 curl --insecure --location --fail --silent --show-error \
+    -H "Host: $site_host" \
     --cookie "$cookie" --cookie-jar "$cookie" \
     "$admin_create_url" >"$page"
 csrf_token=$(sed -n \
@@ -49,6 +53,7 @@ csrf_token=$(sed -n \
 test -n "$csrf_token"
 
 curl --insecure --location --fail --silent --show-error \
+    -H "Host: $site_host" \
     --cookie "$cookie" --cookie-jar "$cookie" \
     "$admin_create_url" \
     --data-urlencode "e-token=$csrf_token" \
@@ -83,6 +88,7 @@ test "$(mariadb --batch --skip-column-names e107 --execute \
     "SELECT CONCAT(news_author, ':', news_class) FROM e107_news WHERE news_id=$content_id")" = '1:0'
 
 curl --insecure --fail --silent --show-error \
+    -H "Host: $site_host" \
     "https://localhost/news.php?extend.$content_id" >"$page"
 grep -Fq "$content_title" "$page"
 grep -Fq "$content_body" "$page"
@@ -107,7 +113,7 @@ ss -ltn | grep -Eq '127\.0\.0\.1:25[[:space:]]'
 installed_version=$(sed -n \
     's/^$e107info\['"'"'e107_version'"'"'\][[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' \
     /var/www/e107/e107_admin/ver.php | head -n1)
-test "$installed_version" = 2.3.11
+test "$installed_version" = 2.3.13
 
 curl --fail --silent --show-error \
     https://api.github.com/repos/e107inc/e107/releases/latest >"$page"
@@ -131,11 +137,11 @@ grep -Rqs '^Suites: trixie' /etc/apt/sources.list.d
 ! grep -Rqi bookworm /etc/apt/sources.list.d
 
 cat >"$result" <<EOF
-package_source=Debian 13 Trixie packages plus official e107 GitHub release archive
+package_source=Debian 13 Trixie packages plus official e107 release archive from SourceForge
 installed_version=e107 $installed_version; PHP $(php -r 'echo PHP_VERSION;')
 runtime_checks=normal init; Apache TLS; administrator web login after firstboot; authenticated news create and public read; MariaDB content persistence; bcrypt password storage; e107 cron; Webmin and local Postfix
 updater_command=back up the appliance, review the current release notes, and apply $upgrade_asset from the official e107 release
 updater_result=official latest release endpoint returned $latest_tag and published $upgrade_asset with $upgrade_digest
 updater_channel=official e107 GitHub releases
-integrity_evidence=build pins e107 2.3.11 archive SHA-256 4e60eec29a061ed295a88ce67fcff05b42cc0a3a55b5a8fa84b65476f3e944bc; official updater asset publishes $upgrade_digest; Debian package metadata is signed; no Bookworm source remained
+integrity_evidence=build pins e107 2.3.13 archive SHA-256 7e611f75fa23ec5a1b894908810b6fc094dfae9763a630476db6eb9d179572a0; official updater asset publishes $upgrade_digest; Debian package metadata is signed; no Bookworm source remained
 EOF

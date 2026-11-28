@@ -14,7 +14,7 @@ and on top of that:
    
    - Installed from upstream source code to /var/www/e107
 
-     Version 2.3.11 is installed from the official release archive and its
+     Version 2.3.13 is installed from the official release archive and its
      SHA-256 digest is verified during the build.
 
      **Security note**: e107 updates require administrator supervision and

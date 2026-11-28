@@ -1,11 +1,11 @@
 #!/bin/bash -e
 # reconfigure: yes
 # reconfigure-title: e107
-# reconfigure-description: Change the administrator password and email.
+# reconfigure-description: Change administrator credentials or the site address.
 # set e107 admin password and email
 
 . /etc/default/inithooks
 
 [ -e $INITHOOKS_CONF ] && . $INITHOOKS_CONF
-$INITHOOKS_PATH/bin/e107.py --pass="$APP_PASS" --email="$APP_EMAIL"
+$INITHOOKS_PATH/bin/e107.py --pass="$APP_PASS" --email="$APP_EMAIL" --domain="$APP_DOMAIN"
 
