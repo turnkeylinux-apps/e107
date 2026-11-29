@@ -21,8 +21,6 @@ from mysqlconf import MySQL
 from libinithooks import inithooks_cache
 from libinithooks.dialog_wrapper import Dialog
 
-READY = '/var/lib/turnkey-e107/site-address-configured'
-
 def usage(s=None):
     if s:
         print("Error:", s, file=sys.stderr)
@@ -70,6 +68,17 @@ def preference(action, value=None):
         command.append(value)
     return subprocess.run(command, text=True, stdout=subprocess.PIPE,
                           check=True).stdout.strip()
+
+
+def set_site_url(domain):
+    preference('set', domain)
+    try:
+        saved = site_url(preference('get'))
+    except ValueError:
+        saved = ''
+    if saved != domain:
+        raise RuntimeError('The e107 site address could not be confirmed; retry setup.')
+    inithooks_cache.write('APP_DOMAIN', domain)
 
 
 def main():
@@ -134,11 +143,9 @@ def main():
             print('Invalid e107 site address:', exc, file=sys.stderr)
             sys.exit(1)
 
-    if domain:
-        preference('set', domain)
-        inithooks_cache.write('APP_DOMAIN', domain)
-
     if not configure_account:
+        if domain:
+            set_site_url(domain)
         return
 
     if not password:
@@ -175,17 +182,9 @@ def main():
     m.execute('UPDATE e107.e107_user SET user_email=%s WHERE user_loginname=\"admin\";', (email,))
     m.execute('UPDATE e107.e107_user SET user_pwchange=%s WHERE user_loginname=\"admin\";', (timestamp,))
 
-    # Keep the public site gated until both credentials and a real site
-    # address have been saved. Headless temporary defaults have no address.
-    try:
-        saved = site_url(preference('get'))
-    except ValueError:
-        saved = ''
-    if domain and saved != domain:
-        raise RuntimeError('The e107 site address could not be confirmed; retry setup.')
-    if saved:
-        fd = os.open(READY, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o644)
-        os.close(fd)
+    # Configure a new site's address only after its credentials are saved.
+    if domain:
+        set_site_url(domain)
 
 if __name__ == "__main__":
     main()

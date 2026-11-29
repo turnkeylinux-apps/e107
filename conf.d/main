@@ -49,11 +49,6 @@ a2ensite e107
 a2enmod rewrite
 a2enmod ssl
 
-# The installer needs localhost access; the completed image starts gated.
-install -d -m 0755 -o root -g root /var/lib/turnkey-e107
-install -m 0644 /dev/null /var/lib/turnkey-e107/site-address-configured
-trap 'rm -f /var/lib/turnkey-e107/site-address-configured' EXIT
-
 # start services
 service mariadb start
 service apache2 start
@@ -82,6 +77,28 @@ PREV=$(do_curl "previous_steps=$PREV&stage=5&continue_install=Continue+%CE%BB")
 PREV=$(do_curl "previous_steps=$PREV&stage=6&u_name=$ADMIN_NAME&d_name=Administrator&pass1=$ADMIN_PASS&pass2=$ADMIN_PASS&email=$EMAIL&submit=Continue+%C2%BB")
 PREV=$(do_curl "previous_steps=$PREV&stage=7&sitename=example&sitetheme=bootstrap3&install_plugins=1&generate_content=1&submit=Continue+%C2%BB")
 PREV=$(do_curl "previous_steps=$PREV&stage=8&submit=Continue+%C2%BB")
+
+# An unset site URL and trusted hosts must not fall back to the request Host.
+# Patch after installation, which needs the upstream bootstrap on localhost.
+python3 - "$WEBROOT/e107_handlers/e107_class.php" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+source = path.read_text()
+old = "\t\telseif(!empty($allowed_hosts) && !$this->isAllowedHost($allowed_hosts, $http_host))"
+new = """\t\telseif(empty($allowed_hosts))
+\t\t{
+\t\t\thttp_response_code(503);
+\t\t\theader('Content-Type: text/plain; charset=utf-8');
+\t\t\texit('Sign in using SSH and complete e107 setup, including the site address.');
+\t\t}
+""" + old
+if source.count(old) != 1:
+    raise SystemExit('Unexpected e107 host validation source')
+path.write_text(source.replace(old, new, 1))
+PY
+php -l "$WEBROOT/e107_handlers/e107_class.php"
 
 rm -f "$WEBROOT/install.php"
 rm -f /tmp/cookie
