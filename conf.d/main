@@ -49,6 +49,11 @@ a2ensite e107
 a2enmod rewrite
 a2enmod ssl
 
+# The installer needs localhost access; the completed image starts gated.
+install -d -m 0755 -o root -g root /var/lib/turnkey-e107
+install -m 0644 /dev/null /var/lib/turnkey-e107/site-address-configured
+trap 'rm -f /var/lib/turnkey-e107/site-address-configured' EXIT
+
 # start services
 service mariadb start
 service apache2 start

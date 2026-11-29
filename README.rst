@@ -38,6 +38,16 @@ Credentials *(passwords set at first boot)*
 -  Adminer: username **adminer**
 -  e107: username **admin**
 
+Site address
+------------
+
+Enter the hostname or IP address visitors use during first login. The site
+stays unavailable until the address and administrator credentials are set.
+For unattended setup, provide ``APP_DOMAIN`` along with the administrator
+credentials. To change the address later, use Confconsole's Reconfigure menu.
+Keep the site URL configured when editing e107 preferences, and add additional
+hostnames in Preferences > Trusted Hosts.
+
 .. _e107: https://e107.org/
 .. _TurnKey Core: https://www.turnkeylinux.org/core
 .. _e107 release notes: https://github.com/e107inc/e107/releases/latest

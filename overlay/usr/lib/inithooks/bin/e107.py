@@ -21,6 +21,8 @@ from mysqlconf import MySQL
 from libinithooks import inithooks_cache
 from libinithooks.dialog_wrapper import Dialog
 
+READY = '/var/lib/turnkey-e107/site-address-configured'
+
 def usage(s=None):
     if s:
         print("Error:", s, file=sys.stderr)
@@ -117,10 +119,11 @@ def main():
                 'e107 site address',
                 'Enter the hostname or IP address visitors will use. '
                 'This enables e107 host validation. Add other names under '
-                'Preferences > Trusted Hosts. Leave blank to configure the '
-                'address later in Preferences or Reconfigure.', current)
+                'Preferences > Trusted Hosts.', current)
             try:
-                domain = site_url(value)
+                domain = site_url(value) or current
+                if not domain:
+                    raise ValueError('Enter the hostname or IP address visitors will use.')
                 break
             except ValueError as exc:
                 d.error(str(exc))
@@ -171,6 +174,18 @@ def main():
     m.execute('UPDATE e107.e107_user SET user_password=%s WHERE user_loginname=\"admin\";', (password_hash,))
     m.execute('UPDATE e107.e107_user SET user_email=%s WHERE user_loginname=\"admin\";', (email,))
     m.execute('UPDATE e107.e107_user SET user_pwchange=%s WHERE user_loginname=\"admin\";', (timestamp,))
+
+    # Keep the public site gated until both credentials and a real site
+    # address have been saved. Headless temporary defaults have no address.
+    try:
+        saved = site_url(preference('get'))
+    except ValueError:
+        saved = ''
+    if domain and saved != domain:
+        raise RuntimeError('The e107 site address could not be confirmed; retry setup.')
+    if saved:
+        fd = os.open(READY, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o644)
+        os.close(fd)
 
 if __name__ == "__main__":
     main()

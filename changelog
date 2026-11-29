@@ -1,5 +1,8 @@
 turnkey-e107-19.1 (1) turnkey; urgency=medium
 
+  * Keep the site unavailable until its address and administrator credentials
+    are configured, including on unattended first boot.
+
   * Update e107 to security release 2.3.13 from its checksum-verified
     official archive.
 
